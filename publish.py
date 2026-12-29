@@ -12,7 +12,7 @@ ROOT = Path(__file__).parent
 SITE = ROOT / "site"
 PUB = ROOT / ".publish"
 BRANCH = "gh-pages"
-AUTHOR = ["-c", "user.name=hufsiei", "-c", "user.email=hufsiei@users.noreply.github.com"]
+AUTHOR = ["-c", "user.name=hufswwk", "-c", "user.email=357165078+hufswwk@users.noreply.github.com"]
 # 예약 실행 중에는 로그인 창을 띄우지 않고 바로 실패하게 한다
 ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
 

@@ -95,6 +95,8 @@ details p { margin: 6px 0 0; padding: 8px 10px; background: var(--chip); border-
 .btn.ghost { background: var(--card); color: var(--accent); }
 .empty { text-align: center; color: var(--sub); padding: 40px 0; }
 .note { color: var(--sub); font-size: 12.5px; margin: 8px 0 0; }
+.tab-note { color: var(--sub); font-size: 13px; margin: 0 0 12px; }
+.tab-note select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 1px 4px; }
 .guide { background: var(--guide-bg); color: var(--guide-ink); border: 1px solid var(--guide-line); border-left: 5px solid var(--gold);
   border-radius: 12px; padding: 16px; margin: 14px 0 0; box-shadow: 0 4px 14px rgba(0, 45, 86, .22); }
 .guide strong { display: block; font-size: 17px; margin-bottom: 4px; }
@@ -164,10 +166,12 @@ footer { color: var(--sub); font-size: 12px; text-align: center; margin: 24px 0 
   </section>
 
   <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="all" aria-selected="false">전체</button>
     <button class="tab" role="tab" data-tab="due" aria-selected="true">마감 임박</button>
     <button class="tab" role="tab" data-tab="new" aria-selected="false">최신 공지</button>
     <input class="search" id="q" type="search" placeholder="검색 (예: 장학, 계절학기)">
   </div>
+  <p class="tab-note" id="tab-note"></p>
   <main id="list"></main>
   <button class="to-top" id="to-top" type="button" aria-label="맨 위로">↑</button>
   <footer>원문은 한국외대 홈페이지 공지사항입니다. 요약은 자동 추출이라 틀릴 수 있으니 중요한 내용은 원문을 확인하세요.<br>한국외대 이용자 편의를 위한 비영리 서비스</footer>
@@ -199,7 +203,8 @@ themeBtn.onclick = () => {
 };
 paintThemeBtn();
 
-let prefs = { campus: "전체", roles: [], cats: [], tab: "due", q: "" };
+let prefs = { campus: "전체", roles: [], cats: [], tab: "due", q: "", dueDays: 14, newDays: 7 };
+const DUE_OPTS = [3, 7, 14, 30], NEW_OPTS = [3, 7, 14, 30];
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
 prefs.cats = prefs.cats.filter(c => CATS.includes(c));  // 이름이 바뀐 옛 분류는 버린다
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) {} };
@@ -263,9 +268,10 @@ function card(it) {
 function visible() {
   const items = DATA.items.filter(matches);
   if (prefs.tab === "due") {
-    return items.filter(i => i.deadline && daysLeft(i.deadline.date) >= 0)
+    return items.filter(i => i.deadline && daysLeft(i.deadline.date) >= 0 && daysLeft(i.deadline.date) <= prefs.dueDays)
       .sort((a, b) => a.deadline.date.localeCompare(b.deadline.date));
   }
+  if (prefs.tab === "new") return items.filter(i => daysLeft(i.date) >= -prefs.newDays);
   return items;
 }
 
@@ -288,6 +294,14 @@ function render() {
   document.getElementById("s-new").textContent = mine.filter(i => daysLeft(i.date) >= -7).length;
 
   const list = visible();
+  const sel = (id, opts, cur) => `<select id="${id}">${opts.map(o => `<option value="${o}"${o === cur ? " selected" : ""}>${o}일</option>`).join("")}</select>`;
+  const note = document.getElementById("tab-note");
+  note.innerHTML = prefs.tab === "due" ? `오늘부터 마감까지 ${sel("due-days", DUE_OPTS, prefs.dueDays)} 이내인 공지 <b>${list.length}</b>건 · 마감 빠른 순`
+    : prefs.tab === "new" ? `최근 ${sel("new-days", NEW_OPTS, prefs.newDays)} 안에 게시된 공지 <b>${list.length}</b>건 · 최신순`
+    : `수집된 공지 전체 <b>${list.length}</b>건 · 최신순 (마감 지난 공지 포함)`;
+  const dd = document.getElementById("due-days"), nd = document.getElementById("new-days");
+  if (dd) dd.onchange = () => { prefs.dueDays = +dd.value; save(); render(); };
+  if (nd) nd.onchange = () => { prefs.newDays = +nd.value; save(); render(); };
   document.getElementById("list").innerHTML = list.length ? list.map(card).join("")
     : `<p class="empty">조건에 맞는 공지가 없습니다.${prefs.cats.includes("취업·진로")
       ? "<br>취업·진로 공지는 위의 HUFSAbility 바로가기에서 확인하세요." : ""}</p>`;
